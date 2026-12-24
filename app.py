@@ -2,10 +2,11 @@ import math
 import os
 import secrets
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
+import hmac
 
 app = Flask(__name__)
 secret_key = os.environ.get("SECRET_KEY")
@@ -50,6 +51,17 @@ def is_logged_in():
     return isinstance(session.get("user_id"), int)
 
 
+@app.before_request
+def protect_post_requests():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    if request.method == "POST":
+        supplied = request.form.get("csrf_token", "")
+        expected = session.get("csrf_token", "")
+        if not supplied or not expected or not hmac.compare_digest(supplied, expected):
+            abort(400, description="Invalid or missing CSRF token.")
+
+
 def positive_amount(raw_value):
     try:
         amount = float(raw_value)
@@ -72,7 +84,18 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         user = User.query.filter_by(username=username).first()
-        if user and check_password_hash(user.password, password):
+        valid_password = False
+        if user:
+            try:
+                valid_password = check_password_hash(user.password, password)
+            except (ValueError, TypeError):
+                valid_password = False
+            # Upgrade legacy plaintext passwords after a successful legacy login.
+            if not valid_password and hmac.compare_digest(user.password, password):
+                user.password = generate_password_hash(password)
+                db.session.commit()
+                valid_password = True
+        if user and valid_password:
             session.clear()
             session["user_id"] = user.id
             session["csrf_token"] = secrets.token_urlsafe(32)
