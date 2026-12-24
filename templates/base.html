@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Simple Banking Demo{% endblock %}</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 18px;background:#f5f7fb;color:#172033}
+    nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}a{color:#175cd3}
+    main{background:white;padding:24px;border-radius:12px;box-shadow:0 2px 14px #0000000d}
+    label{display:block;margin:12px 0 5px}input,select{padding:10px;width:100%;max-width:420px;box-sizing:border-box}
+    button{padding:10px 16px;margin-top:14px;cursor:pointer}table{border-collapse:collapse;width:100%}
+    th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}.success{color:#067647}.error{color:#b42318}
+  </style>
+</head>
+<body>
+<nav><a href="{{ url_for('dashboard') }}">Dashboard</a><a href="{{ url_for('create') }}">New account</a><a href="{{ url_for('deposit') }}">Deposit</a><a href="{{ url_for('withdraw') }}">Withdraw</a><a href="{{ url_for('history') }}">History</a></nav>
+<main>
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<p class="{{ category }}">{{ message }}</p>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}
+</main>
+</body></html>
